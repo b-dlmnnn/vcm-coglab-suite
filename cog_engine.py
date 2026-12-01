@@ -120,7 +120,7 @@ def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0):
         cv2.line(ov, pts[idx], pts[idx+1], (255, 255, 255), 2)
     for idx, pt in enumerate(pts, 1):
         cv2.circle(ov, pt, 9, (255, 255, 255), -1)
-        cv2.putText(ov, str(idx), (pt-4, pt+4), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 2)
+        cv2.putText(ov, str(idx), (pt[0]-4, pt[1]+4), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 2)
     sig = min(0.96, max(0.55, (hf_ratio * 0.65) + (seam_score * 0.12)))
     hit = min(0.98, max(0.50, sig - 0.08 * criterion_shift))
     fa = min(0.45, max(0.03, 0.18 - 0.07 * criterion_shift))
