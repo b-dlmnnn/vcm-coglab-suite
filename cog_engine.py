@@ -122,7 +122,7 @@ def simulate_eeg_erp(n_epochs: int = 40, noise_uv: float = 8.0, seed: int = 7):
     epochs = clean_erp[None, :] + rng.normal(0, noise_uv, size=(n_epochs, len(t_ms)))
     epochs = epochs - np.mean(epochs[:, t_ms < 0], axis=1, keepdims=True)
     avg_erp = np.mean(epochs, axis=0)
-    single_trial = epochs
+    single_trial = epochs.ravel()[:350]
     filtered_erp = np.convolve(avg_erp, np.ones(7) / 7.0, mode="same")
     snr_gain = 10.0 * math.log10(max(1e-6, float(np.mean((single_trial - clean_erp)**2)) / max(1e-6, float(np.mean((filtered_erp - clean_erp)**2)))))
     return {"t_ms": t_ms, "single_trial": single_trial, "filtered_erp": filtered_erp, "n170_uv": round(float(np.min(filtered_erp[(t_ms >= 130) & (t_ms <= 200)])), 2), "p300_uv": round(float(np.max(filtered_erp[(t_ms >= 260) & (t_ms <= 360)])), 2), "snr_gain_db": round(snr_gain, 1)}
