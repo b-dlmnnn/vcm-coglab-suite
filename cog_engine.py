@@ -18,7 +18,7 @@ def simulate_ddm(drift_v: float, boundary_a: float, noise_sigma: float, n_trials
             rts.append((ndt + max_steps * dt) * 1000.0); choices.append(1 if x >= 0 else 0)
         if i < 6: sample_paths.append(path)
     rts_arr = np.array(rts)
-    return {"mean_rt_ms": round(float(np.mean(rts_arr)), 1), "std_rt_ms": round(float(np.std(rts_arr)), 1), "accuracy_pct": round(float(np.mean(choices) * 100.0), 1), "sample_paths": sample_paths, "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2)}
+    return {"mean_rt_ms": round(float(np.mean(rts_arr)), 1), "std_rt_ms": round(float(np.std(rts_arr)), 1), "accuracy_pct": round(float(np.mean(choices) * 100.0), 1), "sample_paths": sample_paths, "rts": rts_arr, "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2)}
 
 def generate_synthetic_face(deepfake_artifacts: bool = True) -> np.ndarray:
     h, w = 280, 280

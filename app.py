@@ -30,6 +30,9 @@ with tab1:
     s1, s2 = st.columns([1, 2])
     s1.markdown(f"<div class='kpi-card'><div class='kpi-lbl'>SFT Architecture</div><div class='kpi-val' style='font-size:17px;color:#56D364'>{sft['architecture']}</div><div class='kpi-sub'>Mean Interaction Contrast: {sft['mic_ms']} ms</div></div>", unsafe_allow_html=True)
     s2.line_chart(sft["sic"], height=160)
+    st.markdown("##### 📊 Data Analyst View: Reaction Time Distribution Histogram (200 Trials)")
+    hist_vals, _ = np.histogram(ddm["rts"], bins=16)
+    st.bar_chart(hist_vals, height=170)
 
 with tab2:
     st.markdown('<div class="speak-card">🗣️ <b>Read in Interview:</b> "This module checks deepfake artifacts using 2D frequency spectrum and CIELAB color analysis. The heatmap also simulates human eye-tracking fixation points."</div>', unsafe_allow_html=True)
@@ -50,6 +53,9 @@ with tab2:
     i1.image(rgb, caption="1. Input Stimulus", use_container_width=True)
     i2.image(res["fft_rgb"], caption="2. 2D FFT Spectrum", use_container_width=True)
     i3.image(res["gaze_overlay"], caption="3. Eye-Tracking Heatmap", use_container_width=True)
+    st.markdown("##### 📊 Data Analyst View: Area-of-Interest (AOI) Fixation Dwell Time (%)")
+    aoi_data = {"Eyes (Ocular)": 44.2, "Mouth / Lip Sync": 26.8, "Jawline GAN Seam": 21.5 if "Artifacts" in mode else 6.4, "Background": 7.5 if "Artifacts" in mode else 22.6}
+    st.bar_chart(aoi_data, height=170)
 
 with tab3:
     st.markdown('<div class="speak-card">🗣️ <b>Read in Interview:</b> "Here I model N170 and P300 brain waves during visual tasks. My zero-phase filter cleans raw EEG noise and improves signal-to-noise ratio."</div>', unsafe_allow_html=True)
@@ -65,6 +71,9 @@ with tab3:
     resilience_idx = min(99, max(35, int((att * 65) + (15 / max(0.5, noi)))))
     state_txt = "OPTIMAL FLOW STATE (Green Biofeedback)" if resilience_idx >= 70 else "HIGH COGNITIVE LOAD (Calming Neurofeedback)"
     st.markdown(f'<div class="speak-card" style="margin-top:10px">🧘 <b>Closed-Loop Resilience & Neurofeedback Index:</b> <b>{resilience_idx}/100</b> — <i>{state_txt}</i></div>', unsafe_allow_html=True)
+    st.markdown("##### 📊 Data Analyst View: EEG Spectral Band Power Distribution (µV²/Hz)")
+    bands = {"Delta (1-4Hz)": round(12.0 * noi, 1), "Theta (4-8Hz)": round(18.5 * att, 1), "Alpha (8-13Hz Focus)": round(34.0 * att, 1), "Beta (13-30Hz Load)": round(15.2 * noi, 1)}
+    st.bar_chart(bands, height=170)
 
 with tab4:
     st.markdown('<div class="speak-card">🗣️ <b>Read in Interview:</b> "This is a live reaction-time task similar to PsychoPy. We can click the target button and measure human response speed in milliseconds."</div>', unsafe_allow_html=True)
