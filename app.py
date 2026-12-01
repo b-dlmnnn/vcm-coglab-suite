@@ -57,7 +57,17 @@ with tab2:
         rgb = np.array(Image.open(up).convert("RGB").resize((280, 280))) if up is not None else generate_synthetic_face(True)
     else:
         rgb = generate_synthetic_face("Artifacts" in mode)
-    res = analyze_deepfake_and_sdt(rgb, criterion_shift=crit)
+    g_col1, g_col2 = st.columns([1, 2])
+    play_gaze = g_col1.button("▶️ Play Gaze Scanpath (0–1000 ms)")
+    gaze_step = g_col2.slider("Fixation Timeline Step (1 = 200ms ... 5 = 1000ms)", 1, 5, 5, 1)
+    if play_gaze:
+        ph = st.empty()
+        for s_idx in range(1, 6):
+            r_anim = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=s_idx)
+            ph.image(r_anim["gaze_overlay"], caption=f"Simulated Eye-Tracking Scanpath — Step {s_idx}/5 ({s_idx*200} ms)", width=320)
+            time.sleep(0.45)
+        ph.empty()
+    res = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=gaze_step)
     d1, d2, d3, d4 = st.columns(4)
     d1.markdown(f'<div class="kpi-card"><div class="kpi-lbl">Sensitivity d\' = z(H)-z(FA)</div><div class="kpi-val" style="color:#56D364!important">{res["d_prime"]}</div><div class="kpi-sub">Signal Detection Sensitivity</div></div>', unsafe_allow_html=True)
     d2.markdown(f'<div class="kpi-card"><div class="kpi-lbl">Response Bias c</div><div class="kpi-val" style="color:#D2A8FF!important">{res["c_bias"]}</div><div class="kpi-sub">-0.5·[z(H) + z(FA)]</div></div>', unsafe_allow_html=True)

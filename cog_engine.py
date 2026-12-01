@@ -89,7 +89,7 @@ def generate_synthetic_face(deepfake_artifacts: bool = True) -> np.ndarray:
             img[y, 80:200, 1] = np.clip(img[y, 80:200, 1].astype(int) + 9, 0, 255)
     return img
 
-def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0):
+def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0, max_step: int = 5):
     h, w = rgb.shape[:2]
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
     mag = np.log1p(np.abs(np.fft.fftshift(np.fft.fft2(gray))))
@@ -103,7 +103,8 @@ def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0):
     saliency = cv2.GaussianBlur(np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 1, ksize=3)) + lap_a * 2.0, (31, 31), 0)
     heat_rgb = cv2.cvtColor(cv2.applyColorMap(cv2.normalize(saliency, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8), cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)
     ov = cv2.addWeighted(rgb, 0.55, heat_rgb, 0.45, 0)
-    pts = [(112, 122), (168, 122), (140, 152), (140, 184), (178, 196)]
+    all_pts = [(112, 122), (168, 122), (140, 152), (140, 184), (178, 196)]
+    pts = all_pts[:max(1, min(5, max_step))]
     for idx in range(len(pts)-1):
         cv2.line(ov, pts[idx], pts[idx+1], (255, 255, 255), 2)
     for idx, pt in enumerate(pts, 1):
