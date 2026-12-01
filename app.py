@@ -65,7 +65,7 @@ with tab2:
         for s_idx in range(1, 6):
             r_anim = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=s_idx)
             ph.image(r_anim["gaze_overlay"], caption=f"Simulated Eye-Tracking Scanpath — Step {s_idx}/5 ({s_idx*200} ms)", width=320)
-            time.sleep(0.45)
+            time.sleep(1.1)
         ph.empty()
     res = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=gaze_step)
     d1, d2, d3, d4 = st.columns(4)
