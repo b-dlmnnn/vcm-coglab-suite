@@ -2,21 +2,9 @@ import math
 import numpy as np
 import cv2
 
+from statistics import NormalDist
 def _norm_ppf(p: float) -> float:
-    p = min(0.999, max(0.001, p))
-    a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.3577518672690, -30.66479806614716, 2.506628277459239]
-    b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572]
-    c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783]
-    d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416]
-    if p < 0.02425:
-        q = math.sqrt(-2.0 * math.log(p))
-        return (((((c*q+c)*q+c)*q+c)*q+c)*q+c) / ((((d*q+d)*q+d)*q+d)*q+1.0)
-    if p > 0.97575:
-        q = math.sqrt(-2.0 * math.log(1.0 - p))
-        return -(((((c*q+c)*q+c)*q+c)*q+c)*q+c) / ((((d*q+d)*q+d)*q+d)*q+1.0)
-    q = p - 0.5
-    r = q * q
-    return (((((a*r+a)*r+a)*r+a)*r+a)*r+a)*q / (((((b*r+b)*r+b)*r+b)*r+b)*r+1.0)
+    return NormalDist().inv_cdf(min(0.999, max(0.001, p)))
 
 def simulate_ddm(drift_v: float, boundary_a: float, noise_sigma: float, ter_ms: float = 240.0, bias_z: float = 0.5, n_trials: int = 400, seed: int = 42):
     rng = np.random.default_rng(seed)
