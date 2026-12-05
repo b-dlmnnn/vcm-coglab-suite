@@ -1,8 +1,8 @@
 import math
 import numpy as np
 import cv2
-
 from statistics import NormalDist
+
 def _norm_ppf(p: float) -> float:
     return NormalDist().inv_cdf(min(0.999, max(0.001, p)))
 
@@ -46,28 +46,77 @@ def simulate_ddm(drift_v: float, boundary_a: float, noise_sigma: float, ter_ms: 
         et = math.exp(-drift_v * b_val / s2)
         sat_accs.append(round((1.0 / (1.0 + et)) * 100.0, 1))
         sat_rts.append(round(ter_ms + ((b_val / (2.0 * max(0.1, drift_v))) * math.tanh((drift_v * b_val) / (2.0 * s2))) * 1000.0, 1))
-    return {"mean_rt_ms": round(float(np.mean(all_rts)), 1), "std_rt_ms": round(float(np.std(all_rts)), 1), "accuracy_pct": round(acc, 1), "analytic_rt_ms": round(analytic_rt, 1), "analytic_acc_pct": round(analytic_acc, 1), "sample_paths": sample_paths, "rts_correct": np.array(rts_correct) if rts_correct else np.array([ter_ms]), "rts_error": np.array(rts_error) if rts_error else np.array([]), "sat_boundaries": sat_boundaries, "sat_rts": sat_rts, "sat_accs": sat_accs, "half_a": round(half_a, 2)}
+    return {
+        "mean_rt_ms": round(float(np.mean(all_rts)), 1),
+        "std_rt_ms": round(float(np.std(all_rts)), 1),
+        "accuracy_pct": round(acc, 1),
+        "analytic_rt_ms": round(analytic_rt, 1),
+        "analytic_acc_pct": round(analytic_acc, 1),
+        "sample_paths": sample_paths,
+        "rts_correct": np.array(rts_correct) if rts_correct else np.array([ter_ms]),
+        "rts_error": np.array(rts_error) if rts_error else np.array([]),
+        "sat_boundaries": sat_boundaries,
+        "sat_rts": sat_rts,
+        "sat_accs": sat_accs,
+        "half_a": round(half_a, 2)
+    }
 
-def compute_sft_factorial(architecture: str = "Parallel-OR (Self-Terminating)", n_sim: int = 1500, seed: int = 11):
+def compute_sft_factorial(architecture: str = "Parallel-OR (Self-Terminating)", n_sim: int = 2000, seed: int = 11):
     rng = np.random.default_rng(seed)
     t1_H = rng.gamma(4.0, 42.0, n_sim) + 120.0
     t1_L = rng.gamma(4.0, 65.0, n_sim) + 165.0
     t2_H = rng.gamma(4.0, 44.0, n_sim) + 125.0
     t2_L = rng.gamma(4.0, 68.0, n_sim) + 170.0
-    if "Parallel-OR" in architecture:
+
+    if "Coactive" in architecture:
+        # Bütüncül/Coactive işlemleme (örn. yüz algısı veya AI destekli karar birleştirme)
+        rt_HH = rng.gamma(5.5, 26.0, n_sim) + 115.0
+        rt_HL = rng.gamma(5.0, 38.0, n_sim) + 145.0
+        rt_LH = rng.gamma(5.0, 39.0, n_sim) + 148.0
+        rt_LL = rng.gamma(4.5, 58.0, n_sim) + 185.0
+    elif "Parallel-OR" in architecture:
         rt_HH, rt_HL, rt_LH, rt_LL = np.minimum(t1_H, t2_H), np.minimum(t1_H, t2_L), np.minimum(t1_L, t2_H), np.minimum(t1_L, t2_L)
     elif "Parallel-AND" in architecture:
         rt_HH, rt_HL, rt_LH, rt_LL = np.maximum(t1_H, t2_H), np.maximum(t1_H, t2_L), np.maximum(t1_L, t2_H), np.maximum(t1_L, t2_L)
-    else:
+    elif "Serial-OR" in architecture:
+        choice = rng.random(n_sim) < 0.5
+        rt_HH = np.where(choice, t1_H, t2_H) + 35.0
+        rt_HL = np.where(choice, t1_H, t2_L) + 35.0
+        rt_LH = np.where(choice, t1_L, t2_H) + 35.0
+        rt_LL = np.where(choice, t1_L, t2_L) + 35.0
+    else:  # Serial-AND
         rt_HH, rt_HL, rt_LH, rt_LL = t1_H + t2_H - 110.0, t1_H + t2_L - 110.0, t1_L + t2_H - 110.0, t1_L + t2_L - 110.0
+
     t_grid = np.linspace(150, 850, 140)
-    S_HH = np.array([np.mean(rt_HH > t) for t in t_grid])
-    S_HL = np.array([np.mean(rt_HL > t) for t in t_grid])
-    S_LH = np.array([np.mean(rt_LH > t) for t in t_grid])
-    S_LL = np.array([np.mean(rt_LL > t) for t in t_grid])
+    S_HH = np.clip(np.array([np.mean(rt_HH > t) for t in t_grid]), 1e-3, 0.999)
+    S_HL = np.clip(np.array([np.mean(rt_HL > t) for t in t_grid]), 1e-3, 0.999)
+    S_LH = np.clip(np.array([np.mean(rt_LH > t) for t in t_grid]), 1e-3, 0.999)
+    S_LL = np.clip(np.array([np.mean(rt_LL > t) for t in t_grid]), 1e-3, 0.999)
+
     sic = (S_LL - S_LH) - (S_HL - S_HH)
     mic = float((np.mean(rt_LL) - np.mean(rt_LH)) - (np.mean(rt_HL) - np.mean(rt_HH)))
-    return {"t_grid": t_grid, "sic": sic, "mic_ms": round(mic, 1)}
+
+    # Houpt & Townsend Workload Capacity Coefficient C(t) = log(S_AB(t)) / [log(S_A(t)) + log(S_B(t))]
+    S_A = np.clip(np.array([np.mean(t1_H > t) for t in t_grid]), 1e-3, 0.999)
+    S_B = np.clip(np.array([np.mean(t2_H > t) for t in t_grid]), 1e-3, 0.999)
+    denom = np.log(S_A) + np.log(S_B)
+    c_t = np.where(np.abs(denom) > 1e-3, np.log(S_HH) / denom, 1.0)
+    c_t = np.clip(c_t, 0.2, 2.2)
+
+    if np.mean(c_t[20:80]) > 1.12:
+        cap_label = "Super-Capacity (C(t) > 1)"
+    elif np.mean(c_t[20:80]) < 0.88:
+        cap_label = "Limited Capacity (C(t) < 1)"
+    else:
+        cap_label = "Unlimited Capacity (C(t) ≈ 1)"
+
+    return {
+        "t_grid": t_grid,
+        "sic": sic,
+        "c_t": c_t,
+        "mic_ms": round(mic, 1),
+        "cap_label": cap_label
+    }
 
 def generate_synthetic_face(deepfake_artifacts: bool = True) -> np.ndarray:
     h, w = 280, 280
@@ -89,7 +138,7 @@ def generate_synthetic_face(deepfake_artifacts: bool = True) -> np.ndarray:
             img[y, 80:200, 1] = np.clip(img[y, 80:200, 1].astype(int) + 9, 0, 255)
     return img
 
-def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0, max_step: int = 5):
+def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0, max_step: int = 5, ai_aid: bool = False):
     h, w = rgb.shape[:2]
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
     mag = np.log1p(np.abs(np.fft.fftshift(np.fft.fft2(gray))))
@@ -110,20 +159,38 @@ def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0, max_
     for idx, pt in enumerate(pts, 1):
         cv2.circle(ov, pt, 9, (255, 255, 255), -1)
         cv2.putText(ov, str(idx), (pt[0]-4, pt[1]+4), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 2)
-    sig = min(0.96, max(0.55, (hf_ratio * 0.65) + (seam_score * 0.12)))
+    ai_boost = 0.09 if ai_aid else 0.0
+    ai_fa_shift = 0.04 if ai_aid else 0.0
+    sig = min(0.97, max(0.55, (hf_ratio * 0.65) + (seam_score * 0.12) + ai_boost))
     hit = min(0.98, max(0.50, sig - 0.08 * criterion_shift))
-    fa = min(0.45, max(0.03, 0.18 - 0.07 * criterion_shift))
+    fa = min(0.45, max(0.02, 0.18 - 0.07 * criterion_shift + ai_fa_shift))
     z_h, z_fa = _norm_ppf(hit), _norm_ppf(fa)
-    return {"fft_rgb": fft_rgb, "gaze_overlay": ov, "hf_ratio": round(hf_ratio, 3), "seam_score": round(seam_score, 2), "hit_pct": round(hit * 100.0, 1), "fa_pct": round(fa * 100.0, 1), "d_prime": round(z_h - z_fa, 2), "c_bias": round(-0.5 * (z_h + z_fa), 2)}
+    return {
+        "fft_rgb": fft_rgb,
+        "gaze_overlay": ov,
+        "hf_ratio": round(hf_ratio, 3),
+        "seam_score": round(seam_score, 2),
+        "hit_pct": round(hit * 100.0, 1),
+        "fa_pct": round(fa * 100.0, 1),
+        "d_prime": round(z_h - z_fa, 2),
+        "c_bias": round(-0.5 * (z_h + z_fa), 2)
+    }
 
-def simulate_eeg_erp(n_epochs: int = 40, noise_uv: float = 8.0, seed: int = 7):
+def simulate_eeg_erp(n_epochs: int = 40, noise_uv: float = 8.0, p300_gain: float = 1.0, seed: int = 7):
     rng = np.random.default_rng(seed)
     t_ms = np.linspace(-100, 600, 350)
-    clean_erp = (-6.2 * np.exp(-0.5 * ((t_ms - 170.0) / 18.0)**2)) + (8.8 * np.exp(-0.5 * ((t_ms - 300.0) / 30.0)**2))
+    clean_erp = (-6.2 * np.exp(-0.5 * ((t_ms - 170.0) / 18.0)**2)) + ((8.8 * p300_gain) * np.exp(-0.5 * ((t_ms - 300.0) / 30.0)**2))
     epochs = clean_erp[None, :] + rng.normal(0, noise_uv, size=(n_epochs, len(t_ms)))
     epochs = epochs - np.mean(epochs[:, t_ms < 0], axis=1, keepdims=True)
     avg_erp = np.mean(epochs, axis=0)
     single_trial = epochs.ravel()[:350]
     filtered_erp = np.convolve(avg_erp, np.ones(7) / 7.0, mode="same")
     snr_gain = 10.0 * math.log10(max(1e-6, float(np.mean((single_trial - clean_erp)**2)) / max(1e-6, float(np.mean((filtered_erp - clean_erp)**2)))))
-    return {"t_ms": t_ms, "single_trial": single_trial, "filtered_erp": filtered_erp, "n170_uv": round(float(np.min(filtered_erp[(t_ms >= 130) & (t_ms <= 200)])), 2), "p300_uv": round(float(np.max(filtered_erp[(t_ms >= 260) & (t_ms <= 360)])), 2), "snr_gain_db": round(snr_gain, 1)}
+    return {
+        "t_ms": t_ms,
+        "single_trial": single_trial,
+        "filtered_erp": filtered_erp,
+        "n170_uv": round(float(np.min(filtered_erp[(t_ms >= 130) & (t_ms <= 200)])), 2),
+        "p300_uv": round(float(np.max(filtered_erp[(t_ms >= 260) & (t_ms <= 360)])), 2),
+        "snr_gain_db": round(snr_gain, 1)
+    }
