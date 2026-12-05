@@ -101,7 +101,7 @@ with tab1:
 with tab2:
     o1, o2, o3 = st.columns([1.2, 1.1, 1.2])
     mode = o1.radio("Visual Stimulus:", ["Synthetic Face (With GAN Artifacts)", "Synthetic Face (Natural)", "Upload Custom Face Photo"])
-    ai_aid = o2.toggle("🤖 Human-AI Decision Aid (Automation Support)", value=False)
+    ai_mode = o2.selectbox("🤖 Human-AI Aid Accuracy (Yang et al., 2026):", ["Off (Unaided)", "90% High-Accuracy AI", "60% Low-Accuracy AI"])
     crit = o3.slider("Decision Criterion (c — Conservative Shift)", -1.0, 1.0, 0.0, 0.1)
 
     if mode == "Upload Custom Face Photo":
@@ -117,14 +117,14 @@ with tab2:
     if play_gaze:
         ph = st.empty()
         for s_idx in range(1, 6):
-            r_anim = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=s_idx, ai_aid=ai_aid)
+            r_anim = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=s_idx, ai_mode=ai_mode)
             ph.image(r_anim["gaze_overlay"], caption=f"Simulated Eye-Tracking Scanpath — Step {s_idx}/5 ({s_idx*200} ms)", width=320)
             time.sleep(0.8)
         ph.empty()
 
-    res = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=gaze_step, ai_aid=ai_aid)
+    res = analyze_deepfake_and_sdt(rgb, criterion_shift=crit, max_step=gaze_step, ai_mode=ai_mode)
     d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Sensitivity d'", f"{res['d_prime']}", "AI-Assisted" if ai_aid else "Unaided Human")
+    d1.metric("Sensitivity d'", f"{res['d_prime']}", ai_mode)
     d2.metric("Response Bias c", f"{res['c_bias']}", "-0.5·[z(H)+z(FA)]")
     d3.metric("Hit / False Alarm", f"{res['hit_pct']}% / {res['fa_pct']}%", f"FFT Ratio: {res['hf_ratio']}")
     d4.metric("CIELAB a* Seam Drift", f"{res['seam_score']}", "Chromatic Index")

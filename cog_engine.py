@@ -138,7 +138,7 @@ def generate_synthetic_face(deepfake_artifacts: bool = True) -> np.ndarray:
             img[y, 80:200, 1] = np.clip(img[y, 80:200, 1].astype(int) + 9, 0, 255)
     return img
 
-def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0, max_step: int = 5, ai_aid: bool = False):
+def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0, max_step: int = 5, ai_mode: str = "Off"):
     h, w = rgb.shape[:2]
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
     mag = np.log1p(np.abs(np.fft.fftshift(np.fft.fft2(gray))))
@@ -159,8 +159,8 @@ def analyze_deepfake_and_sdt(rgb: np.ndarray, criterion_shift: float = 0.0, max_
     for idx, pt in enumerate(pts, 1):
         cv2.circle(ov, pt, 9, (255, 255, 255), -1)
         cv2.putText(ov, str(idx), (pt[0]-4, pt[1]+4), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 2)
-    ai_boost = 0.09 if ai_aid else 0.0
-    ai_fa_shift = 0.04 if ai_aid else 0.0
+    ai_boost = 0.11 if "90%" in ai_mode else (0.02 if "60%" in ai_mode else 0.0)
+    ai_fa_shift = 0.02 if "90%" in ai_mode else (0.09 if "60%" in ai_mode else 0.0)
     sig = min(0.97, max(0.55, (hf_ratio * 0.65) + (seam_score * 0.12) + ai_boost))
     hit = min(0.98, max(0.50, sig - 0.08 * criterion_shift))
     fa = min(0.45, max(0.02, 0.18 - 0.07 * criterion_shift + ai_fa_shift))
