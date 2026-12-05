@@ -115,3 +115,15 @@ with tab4:
             st.session_state.rt_hist.append({"Trial": len(st.session_state.rt_hist)+1, "Target": st.session_state.t_dir, "Browser RT (ms)": round((time.perf_counter()-st.session_state.t_start)*1000, 1), "Correct": st.session_state.t_dir=="RIGHT"})
             st.session_state.t_start = None; st.rerun()
     if st.session_state.rt_hist: st.table(st.session_state.rt_hist)
+st.sidebar.markdown("---")
+st.sidebar.subheader("📂 Lab Data Upload")
+uploaded_file = st.sidebar.file_uploader(
+    "Upload real RT or EEG data (.csv)",
+    type=["csv"],
+    help="Upload your experimental CSV file to inspect and clean."
+)
+if uploaded_file is not None:
+    import pandas as pd
+    df_real = pd.read_csv(uploaded_file)
+    st.success(f"Loaded {len(df_real)} rows of lab data!")
+    st.dataframe(df_real.head(10))
